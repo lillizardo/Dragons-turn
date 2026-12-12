@@ -13,7 +13,7 @@ import {
   TextField,
   ToggleButton,
 } from '@mui/material';
-import { createNewGame, CONDITIONS, nextRound, parseInteger, previousRound, setMaximumHp, sortUnits, validateUnitForm } from './combatLogic.js';
+import { createNewGame, CONDITIONS, duplicateUnit, nextRound, parseInteger, previousRound, setMaximumHp, sortUnits, validateUnitForm } from './combatLogic.js';
 import { DICE_TYPES, MAX_DICE_PER_ROLL, MAX_DICE_PER_TYPE, randomDieValue, rollDice } from './dice.js';
 
 const STORAGE_KEY = 'dnd-combat-tracker-v1';
@@ -147,6 +147,10 @@ function App() {
     setError('');
     setFieldErrors({});
     setDialog({ type: 'edit', id: unit.id });
+  }
+
+  function duplicateParticipant(unit) {
+    setGame(current => duplicateUnit(current, unit.id));
   }
 
   function saveUnit(event) {
@@ -494,6 +498,12 @@ function App() {
                       )}
                     </div>
                     <IconButton aria-label={`Редактировать ${unit.name}`} title="Редактировать" onClick={() => openEdit(unit)}>✎</IconButton>
+                    <IconButton aria-label={`Дублировать участника ${unit.name}`} title="Дублировать участника" onClick={() => duplicateParticipant(unit)}>
+                      <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="7" y="3.5" width="9.5" height="11" rx="1.5" />
+                        <path d="M5.5 6.5H5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 5 17.5h7a1.5 1.5 0 0 0 1.5-1.5v-.5" />
+                      </svg>
+                    </IconButton>
                     <IconButton aria-label={`Удалить ${unit.name}`} title="Удалить" onClick={() => setConfirmAction({ type: 'delete', id: unit.id })}>×</IconButton>
                   </div>
                 </article>

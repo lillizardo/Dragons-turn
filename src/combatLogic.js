@@ -38,6 +38,69 @@ export function setMaximumHp(unit, maxHp) {
   };
 }
 
+function normalizedName(name) {
+  return String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function getNameSequence(name) {
+  const cleanName = String(name ?? '').trim();
+  const match = /^(.*\S)\s+(\d+)$/.exec(cleanName);
+  if (!match) return { base: cleanName, sequence: 1n };
+  return { base: match[1].trim(), sequence: BigInt(match[2]) };
+}
+
+function nextDuplicateName(sourceName, units) {
+  const { base, sequence } = getNameSequence(sourceName);
+  const existingNames = new Set(units.map(unit => normalizedName(unit.name)));
+  let nextSequence = sequence + 1n;
+  if (nextSequence < 2n) nextSequence = 2n;
+
+  let candidate = `${base} ${nextSequence}`;
+  while (existingNames.has(normalizedName(candidate))) {
+    nextSequence += 1n;
+    candidate = `${base} ${nextSequence}`;
+  }
+  return candidate;
+}
+
+export function duplicateUnit(game, sourceId, createId = () => crypto.randomUUID()) {
+  const source = game.units.find(unit => unit.id === sourceId);
+  if (!source) return game;
+
+  const usedIds = new Set(game.units.flatMap(unit => [
+    unit.id,
+    ...(unit.conditions ?? []).map(condition => condition.id),
+  ]));
+  const createUniqueId = () => {
+    let id = createId();
+    while (usedIds.has(id)) id = createId();
+    usedIds.add(id);
+    return id;
+  };
+  const conditions = (source.conditions ?? [])
+    .filter(condition => condition.kind === 'custom')
+    .map(condition => ({ ...condition, id: createUniqueId() }));
+  const maxHp = source.maxHp ?? null;
+
+  const duplicate = {
+    id: createUniqueId(),
+    name: nextDuplicateName(source.name, game.units),
+    initiative: source.initiative,
+    order: game.nextOrder,
+    ac: source.ac ?? null,
+    maxHp,
+    hp: maxHp !== null ? maxHp : source.hp ?? null,
+    conditions,
+    acted: false,
+  };
+
+  return {
+    ...game,
+    nextOrder: game.nextOrder + 1,
+    units: [...game.units, duplicate],
+  };
+}
+
 export function nextRound(game) {
   return {
     ...game,
