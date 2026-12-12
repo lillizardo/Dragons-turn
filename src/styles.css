@@ -11,10 +11,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, .Mui-focusVisible { 
 .app-shell { width: min(100%, 1320px); margin: 0 auto; padding: 0 32px; }
 .topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #CDBE9E; }
 .brand { display: inline-flex; align-items: center; gap: 11px; color: #2D261F; text-decoration: none; }
-.brand-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: #792F2A; color: #FFFDF5; font-size: 19px; }
-.brand-muted { color: #62584C; }
+.brand-icon { display: block; width: 36px; height: 36px; flex: 0 0 auto; }
 .eyebrow, .column-labels, .round-label { color: #62584C; font-size: 12px; font-weight: 500; letter-spacing: .06em; }
-.version-label { color: #62584C; font-size: 12px; font-weight: 500; letter-spacing: .04em; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
 .logout-button.MuiButton-root { border-color: #CDBE9E; background: #FBF6E9; color: #2D261F; }
 .logout-button.MuiButton-root:hover { border-color: #A9823E; background: #EEE4D0; }
@@ -91,7 +89,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, .Mui-focusVisible { 
 .empty-icon { width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 16px; border: 1px solid #DED2B9; border-radius: 14px; background: #EEE4D0; color: #49634A; font-size: 24px; }
 .empty-state h3 { margin: 0 0 7px; color: #2D261F; font-size: 20px; }
 .empty-state p { margin: 0 0 20px; color: #62584C; font-size: 14px; }
-footer { display: flex; justify-content: space-between; gap: 16px; padding: 18px 2px; color: #62584C; font-size: 12px; font-weight: 500; }
+footer { display: flex; justify-content: flex-start; gap: 16px; padding: 18px 2px; color: #62584C; font-size: 12px; font-weight: 500; }
 
 .battle-dialog .MuiDialogTitle-root { display: flex; flex-direction: column; gap: 7px; padding: 24px 24px 12px; }
 .dialog-title-text { color: #2D261F; }
@@ -117,7 +115,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; padding: 18px
 
 .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
 .auth-card.MuiPaper-root { width: min(100%, 420px); padding: 32px; border: 1px solid #CDBE9E; border-radius: 14px; background: #FBF6E9; text-align: center; }
-.auth-brand-icon { margin: 0 auto 18px; }
+.auth-card > .brand-icon { width: 44px; height: 44px; margin: 0 auto 18px; }
 .auth-card h1 { margin: 8px 0; color: #2D261F; }
 .auth-description { margin: 0 0 22px; color: #62584C; font-size: 14px; line-height: 1.5; }
 .auth-form { display: grid; gap: 14px; }
@@ -125,7 +123,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; padding: 18px
 .auth-form .MuiButton-root { margin-top: 2px; }
 .demo-credentials { margin: 18px 0 0; color: #62584C; font-size: 12px; font-weight: 500; }
 .demo-credentials strong { color: #2D261F; }
-.d20-icon { width: 24px; height: 24px; display: inline-grid; place-items: center; clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%); background: #792F2A; color: #FFFDF5; font-size: 9px; font-weight: 700; }
+.d20-icon { width: 32px; height: 32px; display: inline-grid; flex: 0 0 32px; place-items: center; padding: 0 3px; clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%); background: #792F2A; color: #FFFDF5; font-family: Oranienbaum, Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; }
 .hp-input .MuiFormHelperText-root { width: 110px; margin: 2px 0 0; font-size: 11px; line-height: 1.25; }
 .custom-condition-list { display: grid; gap: 8px; margin: 0 0 16px; }
 .custom-condition-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -200,10 +198,6 @@ footer { display: flex; justify-content: space-between; gap: 16px; padding: 18px
   .auth-card.MuiPaper-root { padding: 24px 20px; }
   .dice-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
   .custom-condition-row { flex-wrap: wrap; }
-}
-
-@media (max-width: 360px) {
-  .version-label { display: none; }
 }
 
 @media (max-width: 420px) {

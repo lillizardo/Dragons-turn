@@ -25,6 +25,10 @@ function readDemoAuth() {
   try { return sessionStorage.getItem(AUTH_KEY) === 'true'; } catch { return false; }
 }
 
+function DragonEyeIcon() {
+  return <img className="brand-icon" src="/dragon-eye.svg" alt="" aria-hidden="true" />;
+}
+
 function readSavedGame() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -44,9 +48,8 @@ function AuthScreen({ loginForm, setLoginForm, loginError, onSubmit }) {
   return (
     <main className="auth-shell">
       <Paper component="section" className="auth-card" elevation={0}>
-        <div className="brand-icon auth-brand-icon" aria-hidden="true">⚔</div>
-        <div className="eyebrow">DUNGEONS &amp; DRAGONS</div>
-        <h1>Трекер боя</h1>
+        <DragonEyeIcon />
+        <h1>Dragon’s Turn</h1>
         <p className="auth-description">Войдите в демонстрационный режим, чтобы открыть текущий бой.</p>
         <form className="auth-form" onSubmit={onSubmit}>
           <TextField
@@ -335,12 +338,11 @@ function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Трекер боя">
-          <span className="brand-icon" aria-hidden="true">⚔</span>
-          <span>Трекер<span className="brand-muted"> боя</span></span>
+        <a className="brand" href="#" aria-label="Dragon’s Turn">
+          <DragonEyeIcon />
+          <span>Dragon’s Turn</span>
         </a>
         <div className="topbar-actions">
-          <span className="version-label">DUNGEONS &amp; DRAGONS</span>
           <Button className="logout-button" variant="outlined" onClick={logout} aria-label="Выйти из демонстрационного режима">
             Выйти
           </Button>
@@ -503,7 +505,6 @@ function App() {
 
       <footer>
         <span>Изменения сохраняются автоматически в этом браузере</span>
-        <span>Трекер боя D&amp;D</span>
       </footer>
 
       <Dialog open={Boolean(dialog)} onClose={() => setDialog(null)} fullWidth maxWidth="sm" className="battle-dialog">
