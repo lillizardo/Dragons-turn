@@ -8,7 +8,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  InputAdornment,
   IconButton,
   LinearProgress,
   Menu,
@@ -20,101 +19,11 @@ import {
 import { createNewGame, CONDITIONS, duplicateUnit, nextRound, parseInteger, previousRound, setMaximumHp, sortUnits, validateUnitForm } from './combatLogic.js';
 import { DICE_TYPES, MAX_DICE_PER_ROLL, MAX_DICE_PER_TYPE, randomDieValue, rollDice } from './dice.js';
 import { useAuth } from './auth/useAuth.js';
+import { AuthScreen } from './auth/AuthScreen.jsx';
+import { PasswordChangeDialog } from './auth/PasswordChangeDialog.jsx';
 
 function DragonEyeIcon() {
   return <img className="brand-icon" src="/dragon-eye.svg" alt="" aria-hidden="true" />;
-}
-
-function AuthScreen({ auth, onSubmit }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-
-  if (auth.status === 'config-error') {
-    return (
-      <main className="auth-shell">
-        <Paper component="section" className="auth-card" elevation={0}>
-          <DragonEyeIcon />
-          <h1>Dragon’s Turn</h1>
-          <Alert severity="error">{auth.error}</Alert>
-        </Paper>
-      </main>
-    );
-  }
-
-  if (auth.status === 'error') {
-    return (
-      <main className="auth-shell">
-        <Paper component="section" className="auth-card" elevation={0}>
-          <DragonEyeIcon />
-          <h1>Dragon’s Turn</h1>
-          <Alert severity="error">{auth.error}</Alert>
-          <div className="auth-recovery-actions">
-            <Button variant="contained" onClick={auth.retrySessionCheck}>Повторить проверку</Button>
-            <Button variant="outlined" onClick={auth.signOut} disabled={auth.isSigningOut}>Войти в другой аккаунт</Button>
-          </div>
-        </Paper>
-      </main>
-    );
-  }
-
-  return (
-    <main className="auth-shell">
-      <Paper component="section" className="auth-card" elevation={0}>
-        <DragonEyeIcon />
-        <h1>Dragon’s Turn</h1>
-        <p className="auth-description">Войдите, чтобы открыть трекер боя.</p>
-        <form className="auth-form" onSubmit={event => {
-          event.preventDefault();
-          void onSubmit(email.trim(), password);
-        }}>
-          <TextField
-            label="Электронная почта"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={event => setEmail(event.target.value)}
-            fullWidth
-            size="small"
-            required
-            disabled={auth.isSigningIn}
-          />
-          <TextField
-            label="Пароль"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            value={password}
-            onChange={event => setPassword(event.target.value)}
-            fullWidth
-            size="small"
-            required
-            disabled={auth.isSigningIn}
-            slotProps={{
-              input: {
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
-                      onClick={() => setShowPassword(current => !current)}
-                      edge="end"
-                      size="small"
-                      disabled={auth.isSigningIn}
-                    >
-                      <span aria-hidden="true">{showPassword ? '◉' : '◎'}</span>
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-          {auth.error && <Alert severity="error">{auth.error}</Alert>}
-          <Button type="submit" variant="contained" fullWidth disabled={auth.isSigningIn}>
-            {auth.isSigningIn ? 'Вход…' : 'Войти'}
-          </Button>
-        </form>
-      </Paper>
-    </main>
-  );
 }
 
 function App() {
@@ -138,6 +47,7 @@ function App() {
   const [rolling, setRolling] = useState(null);
   const [diceError, setDiceError] = useState('');
   const [accountMenuAnchor, setAccountMenuAnchor] = useState(null);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const rollIntervalRef = useRef(null);
   const rollTimeoutRef = useRef(null);
 
@@ -176,10 +86,6 @@ function App() {
     window.clearInterval(rollIntervalRef.current);
     window.clearTimeout(rollTimeoutRef.current);
   }, []);
-
-  async function submitLogin(email, password) {
-    await auth.signIn(email, password);
-  }
 
   function openAdd() {
     setForm({ name: '', initiative: '' });
@@ -379,7 +285,7 @@ function App() {
     }, 1010);
   }
 
-  if (auth.status === 'loading' || auth.status === 'checking') {
+  if ((auth.status === 'loading' || auth.status === 'checking') && !auth.requiresPasswordRecovery) {
     return (
       <main className="auth-shell">
         <Paper component="section" className="auth-card auth-loading-card" elevation={0} aria-live="polite">
@@ -390,8 +296,8 @@ function App() {
     );
   }
 
-  if (auth.status !== 'signed-in' || !auth.user) {
-    return <AuthScreen auth={auth} onSubmit={submitLogin} />;
+  if (auth.requiresPasswordRecovery || auth.authLinkError || auth.status !== 'signed-in' || !auth.user) {
+    return <AuthScreen auth={auth} />;
   }
 
   const activeUnit = dialog?.id ? game.units.find(unit => unit.id === dialog.id) : null;
@@ -416,6 +322,7 @@ function App() {
           </Button>
           <Menu anchorEl={accountMenuAnchor} open={Boolean(accountMenuAnchor)} onClose={() => setAccountMenuAnchor(null)}>
             <MenuItem disabled className="account-email-menu-item">{auth.user.email}</MenuItem>
+            <MenuItem onClick={() => { setAccountMenuAnchor(null); auth.setFormError(''); setPasswordDialogOpen(true); }}>Изменить пароль</MenuItem>
             <MenuItem onClick={() => { setAccountMenuAnchor(null); void auth.signOut(); }} disabled={auth.isSigningOut}>
               {auth.isSigningOut ? 'Выходим…' : 'Выйти'}
             </MenuItem>
@@ -431,6 +338,8 @@ function App() {
           <p className="temporary-storage-notice" role="status">Бой пока не сохраняется: после выхода или перезагрузки он сбросится.</p>
         </div>
       </section>
+
+      <PasswordChangeDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} auth={auth} />
 
       <Paper component="section" className="toolbar" elevation={0} aria-label="Действия боя">
         <div className="toolbar-left">

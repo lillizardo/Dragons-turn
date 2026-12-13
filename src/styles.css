@@ -130,6 +130,7 @@ footer { display: flex; justify-content: flex-start; gap: 16px; padding: 18px 2p
 .auth-form .MuiButton-root { margin-top: 2px; }
 .auth-loading-card { grid-template-columns: auto auto; align-items: center; justify-content: center; color: #62584C; }
 .auth-recovery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.password-change-form.MuiDialogContent-root { display: grid; gap: 14px; padding-top: 8px; }
 .temporary-storage-notice { display: inline-block; margin: 12px 0 0; padding: 5px 9px; border: 1px solid #DED2B9; border-radius: 6px; background: #EEE4D0; color: #62584C; font-size: 12px; line-height: 1.4; }
 .d20-icon { width: 32px; height: 32px; display: inline-grid; flex: 0 0 32px; place-items: center; padding: 0 3px; clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%); background: #792F2A; color: #FFFDF5; font-family: Oranienbaum, Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; }
 .hp-input .MuiFormHelperText-root { width: 110px; margin: 2px 0 0; font-size: 11px; line-height: 1.25; }
