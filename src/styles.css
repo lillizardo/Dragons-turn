@@ -14,8 +14,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, .Mui-focusVisible { 
 .brand-icon { display: block; width: 36px; height: 36px; flex: 0 0 auto; }
 .eyebrow, .column-labels, .round-label { color: #62584C; font-size: 12px; font-weight: 500; letter-spacing: .06em; }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
-.logout-button.MuiButton-root { border-color: #CDBE9E; background: #FBF6E9; color: #2D261F; }
-.logout-button.MuiButton-root:hover { border-color: #A9823E; background: #EEE4D0; }
+.account-menu-button.MuiButton-root { min-height: 44px; max-width: min(320px, 42vw); min-width: 0; gap: 8px; padding: 8px 12px; border-color: #CDBE9E; background: #FBF6E9; color: #2D261F; transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
+.account-menu-button.MuiButton-root:hover { border-color: #A9823E; background: #EEE4D0; }
+.account-menu-button.MuiButton-root[aria-expanded='true'] { border-color: #A9823E; background: #EEE4D0; }
+.account-menu-button.MuiButton-root:focus-visible { outline: 3px solid #A9823E; outline-offset: 3px; border-color: #A9823E; }
+.account-menu-button.MuiButton-root:active { border-color: #792F2A; background: #F3E7C9; box-shadow: inset 0 1px 2px rgb(45 38 31 / 18%); }
+.account-menu-chevron { width: 6px; height: 6px; flex: 0 0 6px; margin-top: -4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 140ms ease, margin 140ms ease; }
+.account-menu-button.MuiButton-root[aria-expanded='true'] .account-menu-chevron { margin-top: 4px; transform: rotate(225deg); }
+.account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-email-menu-item.Mui-disabled { max-width: 320px; opacity: 1; color: #62584C; }
 
 .battle-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 36px 0 24px; }
 .battle-heading h1 { margin: 8px 0 5px; color: #2D261F; }
@@ -114,15 +121,16 @@ footer { display: flex; justify-content: flex-start; gap: 16px; padding: 18px 2p
 .confirm-danger.MuiButton-contained:hover { background: #70251F; }
 
 .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
-.auth-card.MuiPaper-root { width: min(100%, 420px); padding: 32px; border: 1px solid #CDBE9E; border-radius: 14px; background: #FBF6E9; text-align: center; }
+.auth-card.MuiPaper-root { width: min(100%, 420px); display: grid; justify-items: center; gap: 8px; padding: 32px; border: 1px solid #CDBE9E; border-radius: 14px; background: #FBF6E9; text-align: center; }
 .auth-card > .brand-icon { width: 44px; height: 44px; margin: 0 auto 18px; }
 .auth-card h1 { margin: 8px 0; color: #2D261F; }
-.auth-description { margin: 0 0 22px; color: #62584C; font-size: 14px; line-height: 1.5; }
+.auth-description { margin: 0 0 14px; color: #62584C; font-size: 14px; line-height: 1.5; }
 .auth-form { display: grid; gap: 14px; }
 .auth-form .MuiInputBase-root { background: #FFFDF5; }
 .auth-form .MuiButton-root { margin-top: 2px; }
-.demo-credentials { margin: 18px 0 0; color: #62584C; font-size: 12px; font-weight: 500; }
-.demo-credentials strong { color: #2D261F; }
+.auth-loading-card { grid-template-columns: auto auto; align-items: center; justify-content: center; color: #62584C; }
+.auth-recovery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.temporary-storage-notice { display: inline-block; margin: 12px 0 0; padding: 5px 9px; border: 1px solid #DED2B9; border-radius: 6px; background: #EEE4D0; color: #62584C; font-size: 12px; line-height: 1.4; }
 .d20-icon { width: 32px; height: 32px; display: inline-grid; flex: 0 0 32px; place-items: center; padding: 0 3px; clip-path: polygon(50% 0, 94% 24%, 94% 76%, 50% 100%, 6% 76%, 6% 24%); background: #792F2A; color: #FFFDF5; font-family: Oranienbaum, Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; }
 .hp-input .MuiFormHelperText-root { width: 110px; margin: 2px 0 0; font-size: 11px; line-height: 1.25; }
 .custom-condition-list { display: grid; gap: 8px; margin: 0 0 16px; }

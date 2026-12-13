@@ -3,86 +3,123 @@ import {
   Alert,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  InputAdornment,
   IconButton,
   LinearProgress,
+  Menu,
+  MenuItem,
   Paper,
   TextField,
   ToggleButton,
 } from '@mui/material';
 import { createNewGame, CONDITIONS, duplicateUnit, nextRound, parseInteger, previousRound, setMaximumHp, sortUnits, validateUnitForm } from './combatLogic.js';
 import { DICE_TYPES, MAX_DICE_PER_ROLL, MAX_DICE_PER_TYPE, randomDieValue, rollDice } from './dice.js';
-
-const STORAGE_KEY = 'dnd-combat-tracker-v1';
-const AUTH_KEY = 'dnd-combat-tracker-demo-auth-v1';
-const DEMO_LOGIN = 'demo';
-const DEMO_PASSWORD = 'demo';
-
-function readDemoAuth() {
-  try { return sessionStorage.getItem(AUTH_KEY) === 'true'; } catch { return false; }
-}
+import { useAuth } from './auth/useAuth.js';
 
 function DragonEyeIcon() {
   return <img className="brand-icon" src="/dragon-eye.svg" alt="" aria-hidden="true" />;
 }
 
-function readSavedGame() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (
-      saved
-      && Number.isInteger(saved.round) && saved.round >= 1
-      && Number.isInteger(saved.nextOrder) && saved.nextOrder >= 1
-      && Array.isArray(saved.units)
-    ) return saved;
-  } catch {
-    // Ignore invalid saved data and start a fresh encounter.
-  }
-  return { round: 1, nextOrder: 1, units: [] };
-}
+function AuthScreen({ auth, onSubmit }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
-function AuthScreen({ loginForm, setLoginForm, loginError, onSubmit }) {
+  if (auth.status === 'config-error') {
+    return (
+      <main className="auth-shell">
+        <Paper component="section" className="auth-card" elevation={0}>
+          <DragonEyeIcon />
+          <h1>Dragon’s Turn</h1>
+          <Alert severity="error">{auth.error}</Alert>
+        </Paper>
+      </main>
+    );
+  }
+
+  if (auth.status === 'error') {
+    return (
+      <main className="auth-shell">
+        <Paper component="section" className="auth-card" elevation={0}>
+          <DragonEyeIcon />
+          <h1>Dragon’s Turn</h1>
+          <Alert severity="error">{auth.error}</Alert>
+          <div className="auth-recovery-actions">
+            <Button variant="contained" onClick={auth.retrySessionCheck}>Повторить проверку</Button>
+            <Button variant="outlined" onClick={auth.signOut} disabled={auth.isSigningOut}>Войти в другой аккаунт</Button>
+          </div>
+        </Paper>
+      </main>
+    );
+  }
+
   return (
     <main className="auth-shell">
       <Paper component="section" className="auth-card" elevation={0}>
         <DragonEyeIcon />
         <h1>Dragon’s Turn</h1>
-        <p className="auth-description">Войдите в демонстрационный режим, чтобы открыть текущий бой.</p>
-        <form className="auth-form" onSubmit={onSubmit}>
+        <p className="auth-description">Войдите, чтобы открыть трекер боя.</p>
+        <form className="auth-form" onSubmit={event => {
+          event.preventDefault();
+          void onSubmit(email.trim(), password);
+        }}>
           <TextField
-            label="Логин"
-            autoComplete="username"
-            value={loginForm.login}
-            onChange={event => setLoginForm(current => ({ ...current, login: event.target.value }))}
+            label="Электронная почта"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={event => setEmail(event.target.value)}
             fullWidth
             size="small"
+            required
+            disabled={auth.isSigningIn}
           />
           <TextField
             label="Пароль"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
-            value={loginForm.password}
-            onChange={event => setLoginForm(current => ({ ...current, password: event.target.value }))}
+            value={password}
+            onChange={event => setPassword(event.target.value)}
             fullWidth
             size="small"
+            required
+            disabled={auth.isSigningIn}
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                      onClick={() => setShowPassword(current => !current)}
+                      edge="end"
+                      size="small"
+                      disabled={auth.isSigningIn}
+                    >
+                      <span aria-hidden="true">{showPassword ? '◉' : '◎'}</span>
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
           />
-          {loginError && <Alert severity="error">{loginError}</Alert>}
-          <Button type="submit" variant="contained" fullWidth>Войти</Button>
+          {auth.error && <Alert severity="error">{auth.error}</Alert>}
+          <Button type="submit" variant="contained" fullWidth disabled={auth.isSigningIn}>
+            {auth.isSigningIn ? 'Вход…' : 'Войти'}
+          </Button>
         </form>
-        <p className="demo-credentials">Демонстрационный вход: <strong>demo</strong> / <strong>demo</strong></p>
       </Paper>
     </main>
   );
 }
 
 function App() {
-  const [authenticated, setAuthenticated] = useState(readDemoAuth);
-  const [loginForm, setLoginForm] = useState({ login: '', password: '' });
-  const [loginError, setLoginError] = useState('');
-  const [game, setGame] = useState(readSavedGame);
+  const auth = useAuth();
+  const [game, setGame] = useState(createNewGame);
   const [hpDrafts, setHpDrafts] = useState({});
   const [hpErrors, setHpErrors] = useState({});
   const [maxHpDrafts, setMaxHpDrafts] = useState({});
@@ -100,12 +137,35 @@ function App() {
   const [lastRoll, setLastRoll] = useState(null);
   const [rolling, setRolling] = useState(null);
   const [diceError, setDiceError] = useState('');
+  const [accountMenuAnchor, setAccountMenuAnchor] = useState(null);
   const rollIntervalRef = useRef(null);
   const rollTimeoutRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
-  }, [game]);
+    setGame(createNewGame());
+    setHpDrafts({});
+    setHpErrors({});
+    setMaxHpDrafts({});
+    setMaxHpErrors({});
+    setDialog(null);
+    setForm({});
+    setError('');
+    setFieldErrors({});
+    setConfirmAction(null);
+    setEditingConditionId(null);
+    setConditionDraft('');
+    setConditionError('');
+    setDiceOpen(false);
+    setDiceCounts(Object.fromEntries(DICE_TYPES.map(sides => [sides, 0])));
+    setLastRoll(null);
+    setRolling(null);
+    setDiceError('');
+    setAccountMenuAnchor(null);
+    window.clearInterval(rollIntervalRef.current);
+    window.clearTimeout(rollTimeoutRef.current);
+    rollIntervalRef.current = null;
+    rollTimeoutRef.current = null;
+  }, [auth.user?.id]);
 
   const sortedUnits = useMemo(
     () => sortUnits(game.units),
@@ -117,22 +177,8 @@ function App() {
     window.clearTimeout(rollTimeoutRef.current);
   }, []);
 
-  function submitLogin(event) {
-    event.preventDefault();
-    if (loginForm.login !== DEMO_LOGIN || loginForm.password !== DEMO_PASSWORD) {
-      setLoginError('Неверный логин или пароль. Используйте демонстрационные данные.');
-      return;
-    }
-    try { sessionStorage.setItem(AUTH_KEY, 'true'); } catch { /* Keep the current tab usable if storage is blocked. */ }
-    setLoginError('');
-    setAuthenticated(true);
-  }
-
-  function logout() {
-    try { sessionStorage.removeItem(AUTH_KEY); } catch { /* Keep the current tab usable if storage is blocked. */ }
-    setLoginForm({ login: '', password: '' });
-    setLoginError('');
-    setAuthenticated(false);
+  async function submitLogin(email, password) {
+    await auth.signIn(email, password);
   }
 
   function openAdd() {
@@ -333,8 +379,19 @@ function App() {
     }, 1010);
   }
 
-  if (!authenticated) {
-    return <AuthScreen loginForm={loginForm} setLoginForm={setLoginForm} loginError={loginError} onSubmit={submitLogin} />;
+  if (auth.status === 'loading' || auth.status === 'checking') {
+    return (
+      <main className="auth-shell">
+        <Paper component="section" className="auth-card auth-loading-card" elevation={0} aria-live="polite">
+          <CircularProgress size={28} aria-label="Проверка сессии" />
+          <span>{auth.status === 'loading' ? 'Проверяем сессию…' : 'Подтверждаем вход…'}</span>
+        </Paper>
+      </main>
+    );
+  }
+
+  if (auth.status !== 'signed-in' || !auth.user) {
+    return <AuthScreen auth={auth} onSubmit={submitLogin} />;
   }
 
   const activeUnit = dialog?.id ? game.units.find(unit => unit.id === dialog.id) : null;
@@ -347,9 +404,22 @@ function App() {
           <span>Dragon’s Turn</span>
         </a>
         <div className="topbar-actions">
-          <Button className="logout-button" variant="outlined" onClick={logout} aria-label="Выйти из демонстрационного режима">
-            Выйти
+          <Button
+            className="account-menu-button"
+            variant="outlined"
+            onClick={event => setAccountMenuAnchor(event.currentTarget)}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(accountMenuAnchor)}
+            aria-label="Меню аккаунта"
+          >
+            <span className="account-email">{auth.user.email}</span><span className="account-menu-chevron" aria-hidden="true" />
           </Button>
+          <Menu anchorEl={accountMenuAnchor} open={Boolean(accountMenuAnchor)} onClose={() => setAccountMenuAnchor(null)}>
+            <MenuItem disabled className="account-email-menu-item">{auth.user.email}</MenuItem>
+            <MenuItem onClick={() => { setAccountMenuAnchor(null); void auth.signOut(); }} disabled={auth.isSigningOut}>
+              {auth.isSigningOut ? 'Выходим…' : 'Выйти'}
+            </MenuItem>
+          </Menu>
         </div>
       </header>
 
@@ -358,6 +428,7 @@ function App() {
           <div className="eyebrow">ТЕКУЩАЯ ВСТРЕЧА</div>
           <h1 id="battle-title">Порядок боя</h1>
           <p className="subtitle">Участники и их состояние в этом столкновении</p>
+          <p className="temporary-storage-notice" role="status">Бой пока не сохраняется: после выхода или перезагрузки он сбросится.</p>
         </div>
       </section>
 
