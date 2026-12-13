@@ -3,86 +3,48 @@ import {
   Alert,
   Button,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
   LinearProgress,
+  Menu,
+  MenuItem,
   Paper,
   TextField,
   ToggleButton,
+  Tooltip,
+  Snackbar,
 } from '@mui/material';
 import { createNewGame, CONDITIONS, duplicateUnit, nextRound, parseInteger, previousRound, setMaximumHp, sortUnits, validateUnitForm } from './combatLogic.js';
 import { DICE_TYPES, MAX_DICE_PER_ROLL, MAX_DICE_PER_TYPE, randomDieValue, rollDice } from './dice.js';
-
-const STORAGE_KEY = 'dnd-combat-tracker-v1';
-const AUTH_KEY = 'dnd-combat-tracker-demo-auth-v1';
-const DEMO_LOGIN = 'demo';
-const DEMO_PASSWORD = 'demo';
-
-function readDemoAuth() {
-  try { return sessionStorage.getItem(AUTH_KEY) === 'true'; } catch { return false; }
-}
+import { useAuth } from './auth/useAuth.js';
+import { AuthScreen } from './auth/AuthScreen.jsx';
+import { PasswordChangeDialog } from './auth/PasswordChangeDialog.jsx';
+import { useCombatState } from './services/useCombatState.js';
 
 function DragonEyeIcon() {
   return <img className="brand-icon" src="/dragon-eye.svg" alt="" aria-hidden="true" />;
 }
 
-function readSavedGame() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (
-      saved
-      && Number.isInteger(saved.round) && saved.round >= 1
-      && Number.isInteger(saved.nextOrder) && saved.nextOrder >= 1
-      && Array.isArray(saved.units)
-    ) return saved;
-  } catch {
-    // Ignore invalid saved data and start a fresh encounter.
-  }
-  return { round: 1, nextOrder: 1, units: [] };
-}
-
-function AuthScreen({ loginForm, setLoginForm, loginError, onSubmit }) {
-  return (
-    <main className="auth-shell">
-      <Paper component="section" className="auth-card" elevation={0}>
-        <DragonEyeIcon />
-        <h1>Dragon’s Turn</h1>
-        <p className="auth-description">Войдите в демонстрационный режим, чтобы открыть текущий бой.</p>
-        <form className="auth-form" onSubmit={onSubmit}>
-          <TextField
-            label="Логин"
-            autoComplete="username"
-            value={loginForm.login}
-            onChange={event => setLoginForm(current => ({ ...current, login: event.target.value }))}
-            fullWidth
-            size="small"
-          />
-          <TextField
-            label="Пароль"
-            type="password"
-            autoComplete="current-password"
-            value={loginForm.password}
-            onChange={event => setLoginForm(current => ({ ...current, password: event.target.value }))}
-            fullWidth
-            size="small"
-          />
-          {loginError && <Alert severity="error">{loginError}</Alert>}
-          <Button type="submit" variant="contained" fullWidth>Войти</Button>
-        </form>
-        <p className="demo-credentials">Демонстрационный вход: <strong>demo</strong> / <strong>demo</strong></p>
-      </Paper>
-    </main>
-  );
+function CloudStatusIcon({ phase }) {
+  const paths = {
+    loading: <><path d="M12 16V9" /><path d="m9 12 3-3 3 3" /></>,
+    saving: <><path d="M12 16V9" /><path d="m9 12 3-3 3 3" /><path d="M5 18h14" /></>,
+    saved: <path d="m7 12 3 3 7-7" />,
+    error: <><path d="M12 8v5" /><path d="M12 16h.01" /><path d="M5 19 19 5" /></>,
+  };
+  return <svg className={`cloud-status-icon cloud-status-${phase}`} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M7 18a5 5 0 0 1-.5-9.98A6.5 6.5 0 0 1 19 9a4.5 4.5 0 0 1-.5 9H7Z" />{paths[phase] || paths.loading}
+  </svg>;
 }
 
 function App() {
-  const [authenticated, setAuthenticated] = useState(readDemoAuth);
-  const [loginForm, setLoginForm] = useState({ login: '', password: '' });
-  const [loginError, setLoginError] = useState('');
-  const [game, setGame] = useState(readSavedGame);
+  const auth = useAuth();
+  const cloud = useCombatState(auth.user?.id || null);
+  const game = cloud.game;
   const [hpDrafts, setHpDrafts] = useState({});
   const [hpErrors, setHpErrors] = useState({});
   const [maxHpDrafts, setMaxHpDrafts] = useState({});
@@ -100,12 +62,60 @@ function App() {
   const [lastRoll, setLastRoll] = useState(null);
   const [rolling, setRolling] = useState(null);
   const [diceError, setDiceError] = useState('');
+  const [accountMenuAnchor, setAccountMenuAnchor] = useState(null);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+  const [cloudNoticeOpen, setCloudNoticeOpen] = useState(false);
   const rollIntervalRef = useRef(null);
   const rollTimeoutRef = useRef(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
-  }, [game]);
+    setHpDrafts({});
+    setHpErrors({});
+    setMaxHpDrafts({});
+    setMaxHpErrors({});
+    setDialog(null);
+    setForm({});
+    setError('');
+    setFieldErrors({});
+    setConfirmAction(null);
+    setEditingConditionId(null);
+    setConditionDraft('');
+    setConditionError('');
+    setDiceOpen(false);
+    setDiceCounts(Object.fromEntries(DICE_TYPES.map(sides => [sides, 0])));
+    setLastRoll(null);
+    setRolling(null);
+    setDiceError('');
+    setAccountMenuAnchor(null);
+    window.clearInterval(rollIntervalRef.current);
+    window.clearTimeout(rollTimeoutRef.current);
+    rollIntervalRef.current = null;
+    rollTimeoutRef.current = null;
+  }, [auth.user?.id]);
+
+  useEffect(() => {
+    if (cloud.phase === 'error') setCloudNoticeOpen(true);
+  }, [cloud.phase]);
+
+  function requestSignOut() {
+    setAccountMenuAnchor(null);
+    if (cloud.dirty) setSignOutDialogOpen(true);
+    else void auth.signOut();
+  }
+
+  async function saveAndSignOut() {
+    const saved = await cloud.retrySave();
+    if (saved) {
+      setSignOutDialogOpen(false);
+      await auth.signOut();
+    }
+  }
+
+  function retryCloudSave() {
+    setCloudNoticeOpen(true);
+    void cloud.retrySave();
+  }
 
   const sortedUnits = useMemo(
     () => sortUnits(game.units),
@@ -116,24 +126,6 @@ function App() {
     window.clearInterval(rollIntervalRef.current);
     window.clearTimeout(rollTimeoutRef.current);
   }, []);
-
-  function submitLogin(event) {
-    event.preventDefault();
-    if (loginForm.login !== DEMO_LOGIN || loginForm.password !== DEMO_PASSWORD) {
-      setLoginError('Неверный логин или пароль. Используйте демонстрационные данные.');
-      return;
-    }
-    try { sessionStorage.setItem(AUTH_KEY, 'true'); } catch { /* Keep the current tab usable if storage is blocked. */ }
-    setLoginError('');
-    setAuthenticated(true);
-  }
-
-  function logout() {
-    try { sessionStorage.removeItem(AUTH_KEY); } catch { /* Keep the current tab usable if storage is blocked. */ }
-    setLoginForm({ login: '', password: '' });
-    setLoginError('');
-    setAuthenticated(false);
-  }
 
   function openAdd() {
     setForm({ name: '', initiative: '' });
@@ -150,7 +142,7 @@ function App() {
   }
 
   function duplicateParticipant(unit) {
-    setGame(current => duplicateUnit(current, unit.id));
+    cloud.updateGame(current => duplicateUnit(current, unit.id));
   }
 
   function saveUnit(event) {
@@ -162,7 +154,7 @@ function App() {
     const { name, initiative } = values;
 
     if (!editing) {
-      setGame(current => ({
+      cloud.updateGame(current => ({
         ...current,
         nextOrder: current.nextOrder + 1,
         units: [...current.units, {
@@ -175,7 +167,7 @@ function App() {
       let { hp } = values;
       const original = game.units.find(unit => unit.id === dialog.id);
       if (original?.maxHp === null && maxHp !== null && hp === null) hp = maxHp;
-      setGame(current => ({
+      cloud.updateGame(current => ({
         ...current,
         units: current.units.map(unit => unit.id === dialog.id ? { ...unit, name, initiative, maxHp, hp, ac } : unit),
       }));
@@ -202,7 +194,7 @@ function App() {
       return next;
     });
     setHpErrors(current => ({ ...current, [unit.id]: '' }));
-    setGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? { ...item, hp } : item) }));
+    cloud.updateGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? { ...item, hp } : item) }));
   }
 
   function clearHpDraft(unitId) {
@@ -225,13 +217,13 @@ function App() {
     if (unit.id in maxHpDrafts) {
       const rawValue = maxHpDrafts[unit.id];
       if (rawValue === '') {
-        setGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? { ...item, maxHp: null } : item) }));
+        cloud.updateGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? { ...item, maxHp: null } : item) }));
       } else {
         const maxHp = parseInteger(rawValue, { min: 1 });
         if (maxHp !== null) {
           setHpDrafts(current => { const next = { ...current }; delete next[unit.id]; return next; });
           setHpErrors(current => ({ ...current, [unit.id]: '' }));
-          setGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? setMaximumHp(item, maxHp) : item) }));
+          cloud.updateGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? setMaximumHp(item, maxHp) : item) }));
         }
       }
     }
@@ -241,7 +233,7 @@ function App() {
 
   function toggleCondition(unit, label) {
     const existing = unit.conditions.find(condition => condition.kind === 'builtin' && condition.label === label);
-    setGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? {
+    cloud.updateGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? {
       ...item,
       conditions: existing
         ? item.conditions.filter(condition => condition.id !== existing.id)
@@ -252,7 +244,7 @@ function App() {
   function addCustomCondition(unit, label) {
     const cleanLabel = label.trim();
     if (!cleanLabel) return;
-    setGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? {
+    cloud.updateGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? {
       ...item, conditions: [...item.conditions, { id: crypto.randomUUID(), label: cleanLabel, kind: 'custom' }],
     } : item) }));
   }
@@ -271,7 +263,7 @@ function App() {
       setConditionError('Введите текст метки.');
       return;
     }
-    setGame(current => ({ ...current, units: current.units.map(unit => unit.id === unitId ? {
+    cloud.updateGame(current => ({ ...current, units: current.units.map(unit => unit.id === unitId ? {
       ...unit,
       conditions: unit.conditions.map(condition => condition.id === editingConditionId ? { ...condition, label } : condition),
     } : unit) }));
@@ -281,7 +273,7 @@ function App() {
   }
 
   function toggleActed(unit) {
-    setGame(current => ({
+    cloud.updateGame(current => ({
       ...current,
       units: current.units.map(item => item.id === unit.id ? { ...item, acted: !item.acted } : item),
     }));
@@ -333,8 +325,42 @@ function App() {
     }, 1010);
   }
 
-  if (!authenticated) {
-    return <AuthScreen loginForm={loginForm} setLoginForm={setLoginForm} loginError={loginError} onSubmit={submitLogin} />;
+  if ((auth.status === 'loading' || auth.status === 'checking') && !auth.requiresPasswordRecovery) {
+    return (
+      <main className="auth-shell">
+        <Paper component="section" className="auth-card auth-loading-card" elevation={0} aria-live="polite">
+          <CircularProgress size={28} aria-label="Проверка сессии" />
+          <span>{auth.status === 'loading' ? 'Проверяем сессию…' : 'Подтверждаем вход…'}</span>
+        </Paper>
+      </main>
+    );
+  }
+
+  if (auth.requiresPasswordRecovery || auth.authLinkError || auth.status !== 'signed-in' || !auth.user) {
+    return <AuthScreen auth={auth} />;
+  }
+
+  if (cloud.phase === 'loading' || cloud.phase === 'idle') {
+    return (
+      <main className="auth-shell">
+        <Paper component="section" className="auth-card auth-loading-card" elevation={0} aria-live="polite">
+          <CircularProgress size={28} aria-label="Загрузка сохранённого боя" />
+          <span>Загружаем сохранённый бой…</span>
+        </Paper>
+      </main>
+    );
+  }
+
+  if (cloud.phase === 'load-error') {
+    return (
+      <main className="auth-shell">
+        <Paper component="section" className="auth-card cloud-load-error" elevation={0}>
+          <Alert severity="error">{cloud.error}</Alert>
+          <Button variant="contained" onClick={cloud.retryLoad}>Повторить загрузку</Button>
+          <Button variant="text" onClick={() => void auth.signOut()}>Выйти</Button>
+        </Paper>
+      </main>
+    );
   }
 
   const activeUnit = dialog?.id ? game.units.find(unit => unit.id === dialog.id) : null;
@@ -347,9 +373,40 @@ function App() {
           <span>Dragon’s Turn</span>
         </a>
         <div className="topbar-actions">
-          <Button className="logout-button" variant="outlined" onClick={logout} aria-label="Выйти из демонстрационного режима">
-            Выйти
+          <Tooltip title={cloud.phase === 'saving'
+            ? 'Сохраняем изменения…'
+            : cloud.phase === 'error'
+              ? 'Ошибка сохранения. Нажмите, чтобы повторить.'
+              : cloud.phase === 'saved'
+                ? 'Все изменения сохранены'
+                : 'Бой загружен; изменений пока нет'}>
+            <IconButton
+              className="cloud-status-button"
+              aria-label={cloud.phase === 'saving' ? 'Сохранение выполняется'
+                : cloud.phase === 'error' ? 'Ошибка сохранения; повторить'
+                  : cloud.phase === 'saved' ? 'Все изменения сохранены' : 'Бой загружен'}
+              onClick={() => { if (cloud.phase === 'error') retryCloudSave(); }}
+            >
+              <CloudStatusIcon phase={cloud.phase === 'error' ? 'error' : cloud.phase === 'saved' ? 'saved' : cloud.phase === 'saving' ? 'saving' : 'loading'} />
+            </IconButton>
+          </Tooltip>
+          <Button
+            className="account-menu-button"
+            variant="outlined"
+            onClick={event => setAccountMenuAnchor(event.currentTarget)}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(accountMenuAnchor)}
+            aria-label="Меню аккаунта"
+          >
+            <span className="account-email">{auth.user.email}</span><span className="account-menu-chevron" aria-hidden="true" />
           </Button>
+          <Menu anchorEl={accountMenuAnchor} open={Boolean(accountMenuAnchor)} onClose={() => setAccountMenuAnchor(null)}>
+            <MenuItem disabled className="account-email-menu-item">{auth.user.email}</MenuItem>
+            <MenuItem onClick={() => { setAccountMenuAnchor(null); auth.setFormError(''); setPasswordDialogOpen(true); }}>Изменить пароль</MenuItem>
+            <MenuItem onClick={requestSignOut} disabled={auth.isSigningOut}>
+              {auth.isSigningOut ? 'Выходим…' : 'Выйти'}
+            </MenuItem>
+          </Menu>
         </div>
       </header>
 
@@ -360,6 +417,8 @@ function App() {
           <p className="subtitle">Участники и их состояние в этом столкновении</p>
         </div>
       </section>
+
+      <PasswordChangeDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} auth={auth} />
 
       <Paper component="section" className="toolbar" elevation={0} aria-label="Действия боя">
         <div className="toolbar-left">
@@ -377,12 +436,12 @@ function App() {
             <IconButton
               aria-label="Уменьшить раунд"
               disabled={game.round <= 1}
-              onClick={() => setGame(previousRound)}
+              onClick={() => cloud.updateGame(previousRound)}
             >−</IconButton>
             <strong aria-live="polite">{game.round}</strong>
             <IconButton
               aria-label="Увеличить раунд"
-              onClick={() => setGame(nextRound)}
+              onClick={() => cloud.updateGame(nextRound)}
             >＋</IconButton>
           </div>
           <span className="round-dot"><span aria-hidden="true">●</span> В процессе</span>
@@ -428,7 +487,7 @@ function App() {
                             className={`condition-tag ${condition.kind === 'custom' ? 'custom-tag' : ''}`}
                             key={condition.id}
                             label={condition.label}
-                            onDelete={() => setGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? {
+                            onDelete={() => cloud.updateGame(current => ({ ...current, units: current.units.map(item => item.id === unit.id ? {
                               ...item, conditions: item.conditions.filter(entry => entry.id !== condition.id),
                             } : item) }))}
                             aria-label={`${condition.label}; удалить`}
@@ -513,9 +572,14 @@ function App() {
         )}
       </Paper>
 
-      <footer>
-        <span>Изменения сохраняются автоматически в этом браузере</span>
-      </footer>
+      <Snackbar open={cloudNoticeOpen && cloud.phase === 'error'} onClose={() => setCloudNoticeOpen(false)}>
+        <Alert
+          severity="error"
+          variant="filled"
+          action={<Button color="inherit" size="small" onClick={retryCloudSave}>Повторить</Button>}
+          onClose={() => setCloudNoticeOpen(false)}
+        >{cloud.error}</Alert>
+      </Snackbar>
 
       <Dialog open={Boolean(dialog)} onClose={() => setDialog(null)} fullWidth maxWidth="sm" className="battle-dialog">
         {dialog?.type === 'conditions' ? (
@@ -750,11 +814,28 @@ function App() {
             className="confirm-danger"
             variant="contained"
             onClick={() => {
-              if (confirmAction.type === 'new') setGame(createNewGame());
-              else setGame(current => ({ ...current, units: current.units.filter(unit => unit.id !== confirmAction.id) }));
+              if (confirmAction.type === 'new') cloud.updateGame(createNewGame());
+              else cloud.updateGame(current => ({ ...current, units: current.units.filter(unit => unit.id !== confirmAction.id) }));
               setConfirmAction(null);
             }}
           >Подтвердить</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={signOutDialogOpen} onClose={() => setSignOutDialogOpen(false)} fullWidth maxWidth="xs" className="battle-dialog">
+        <DialogTitle>
+          <span className="eyebrow">НЕСОХРАНЁННЫЕ ИЗМЕНЕНИЯ</span>
+          <span className="dialog-title-text">Выйти из аккаунта?</span>
+        </DialogTitle>
+        <DialogContent>
+          <p className="dialog-description">Последние изменения ещё не подтверждены сервером. Сохраните бой перед выходом или осознанно отбросьте эти изменения.</p>
+        </DialogContent>
+        <DialogActions className="signout-actions">
+          <Button variant="text" onClick={() => setSignOutDialogOpen(false)}>Остаться</Button>
+          <Button variant="outlined" onClick={() => { setSignOutDialogOpen(false); void auth.signOut(); }}>Выйти без сохранения</Button>
+          <Button variant="contained" onClick={() => void saveAndSignOut()}>
+            {cloud.phase === 'saving' ? 'Дождаться сохранения и выйти' : 'Сохранить и выйти'}
+          </Button>
         </DialogActions>
       </Dialog>
     </main>

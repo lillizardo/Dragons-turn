@@ -11,6 +11,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.5.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@vitejs/plugin-react": "latest",
     "react": "latest",
     "react-dom": "latest",
