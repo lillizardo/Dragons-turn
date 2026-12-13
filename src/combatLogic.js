@@ -6,6 +6,7 @@ export function sortUnits(units) {
 
 export function parseInteger(value, { min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER } = {}) {
   if (value === '' || value === null || value === undefined) return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
   const number = Number(value);
   return Number.isSafeInteger(number) && number >= min && number <= max ? number : null;
 }
