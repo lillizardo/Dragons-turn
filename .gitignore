@@ -21,6 +21,7 @@ coverage/
 test-results/
 playwright-report/
 playwright/.cache/
+error-context.md
 
 # Caches and temporary files
 .cache/

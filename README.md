@@ -45,6 +45,40 @@ npm test
 
 Vitest и React Testing Library проверяют игровую логику (инициатива, HP, раунды, дублирование), валидацию и ограничения бросков кубиков, загрузку/валидацию состояния, очередь автосохранения, retry и смену аккаунта, а также пользовательские действия добавления и редактирования участника и статусы сохранения. Supabase полностью заменён моками; тестам не нужны `.env.local`, аккаунт или подключение к сети.
 
+## Smoke-тест опубликованного сайта
+
+Playwright запускает отдельный браузерный сценарий в Chromium против настоящего опубликованного приложения и Supabase. Он проверяет загрузку сайта и логотипа, вход, создание участника с уникальным именем, серверное сохранение характеристик и HP, восстановление данных после перезагрузки, удаление только созданного в этом запуске участника и выход. Этот сценарий не входит в `npm test`.
+
+Для локального запуска установите зависимости браузера один раз:
+
+```powershell
+npx.cmd playwright install chromium
+```
+
+Задайте адрес тестового аккаунта и введите пароль в защищённом приглашении PowerShell. Команды не сохраняют пароль в файлах или истории:
+
+```powershell
+$env:SMOKE_TEST_BASE_URL = 'https://lillizardo.github.io/Dragons-turn/'
+$env:SMOKE_TEST_EMAIL = Read-Host 'Email тестового аккаунта'
+$securePassword = Read-Host 'Пароль тестового аккаунта' -AsSecureString
+$passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+try {
+    $env:SMOKE_TEST_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+    npm.cmd run test:smoke
+} finally {
+    Remove-Item Env:SMOKE_TEST_PASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:SMOKE_TEST_EMAIL -ErrorAction SilentlyContinue
+    Remove-Item Env:SMOKE_TEST_BASE_URL -ErrorAction SilentlyContinue
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+}
+```
+
+Запускайте команды из корня проекта. Smoke-тест требует `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`; если переменной нет, он завершится с указанием её имени. URL по умолчанию указывает на публичный сайт выше, а при необходимости его можно задать через `SMOKE_TEST_BASE_URL`. Используйте отдельный тестовый аккаунт: сценарий изменяет сохранённый бой этого аккаунта, добавляя и затем удаляя только собственного временного участника.
+
+В GitHub Actions smoke-job запускается только после успешной публикации `main` и берёт URL из результата deployment-job. Добавьте repository secrets `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD`. Учётные данные передаются только шагу запуска smoke-теста; Playwright не сохраняет скриншоты, видео, трассировки или состояние авторизации.
+
+Локальный прогон smoke-теста против опубликованного сайта успешно завершён 13 декабря 2026 года.
+
 ## CI и публикация
 
 GitHub Actions запускает `npm ci`, тесты и production-сборку при pull request в `main` и при push в `main`. Сборка начинается после успешных тестов. При push в `main` workflow проверяет наличие Repository Variables `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`, а затем публикует `dist` через GitHub Pages. Публикация выполняется в окружении `github-pages` только из `main` после успешных проверок.
