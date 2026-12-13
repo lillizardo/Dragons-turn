@@ -53,16 +53,7 @@ jobs:
 
       - name: Verify production configuration
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          if [[ -z "$VITE_SUPABASE_URL" ]]; then
-            echo "::error::Repository Variable VITE_SUPABASE_URL is required for production deployment."
-            exit 1
-          fi
-          if [[ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
-            echo "::error::Repository Variable VITE_SUPABASE_PUBLISHABLE_KEY is required for production deployment."
-            exit 1
-          fi
+        run: node scripts/validate-supabase-config.js
 
       - name: Build application
         run: npm run build

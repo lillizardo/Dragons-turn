@@ -26,7 +26,7 @@ import { PasswordChangeDialog } from './auth/PasswordChangeDialog.jsx';
 import { useCombatState } from './services/useCombatState.js';
 
 function DragonEyeIcon() {
-  return <img className="brand-icon" src="/dragon-eye.svg" alt="" aria-hidden="true" />;
+  return <img className="brand-icon" src={`${import.meta.env.BASE_URL}dragon-eye.svg`} alt="" aria-hidden="true" />;
 }
 
 function CloudStatusIcon({ phase }) {

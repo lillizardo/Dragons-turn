@@ -13,16 +13,12 @@ let supabase = null;
 let supabaseConfigError = '';
 
 if (!supabaseUrl || !supabasePublishableKey) {
-  const missing = [
-    !supabaseUrl && 'VITE_SUPABASE_URL',
-    !supabasePublishableKey && 'VITE_SUPABASE_PUBLISHABLE_KEY',
-  ].filter(Boolean);
-  supabaseConfigError = `Не заданы настройки Supabase: ${missing.join(', ')}. Заполните их в локальном файле .env.local и перезапустите приложение.`;
+  supabaseConfigError = 'Сейчас не удаётся подключиться к сервису входа. Обновите страницу или попробуйте позже.';
 } else {
   try {
     supabase = createClient(supabaseUrl, supabasePublishableKey);
   } catch {
-    supabaseConfigError = 'Не удалось создать подключение Supabase. Проверьте настройки в локальном файле .env.local.';
+    supabaseConfigError = 'Сейчас не удаётся подключиться к сервису входа. Обновите страницу или попробуйте позже.';
   }
 }
 

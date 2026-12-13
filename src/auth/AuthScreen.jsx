@@ -44,7 +44,7 @@ function PasswordField({ label, value, onChange, autoComplete, disabled, id }) {
 }
 
 function DragonEyeIcon() {
-  return <img className="brand-icon" src="/dragon-eye.svg" alt="" aria-hidden="true" />;
+  return <img className="brand-icon" src={`${import.meta.env.BASE_URL}dragon-eye.svg`} alt="" aria-hidden="true" />;
 }
 
 export function AuthScreen({ auth }) {

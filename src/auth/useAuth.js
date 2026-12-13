@@ -14,7 +14,7 @@ function describeAuthError(error, fallback, rateLimitMessage = 'Слишком �
     return 'Для смены пароля требуется дополнительное подтверждение. Проверьте почту.';
   }
   if (!error?.status || error.status >= 500) {
-    return 'Не удалось связаться с Supabase. Проверьте подключение и попробуйте снова.';
+    return 'Не удаётся связаться с сервисом входа. Попробуйте позже.';
   }
   return fallback;
 }
